@@ -22,3 +22,6 @@ Homepage = "https://github.com/mstfylmz/getksl.org"
 
 [tool.setuptools]
 packages = ["ksl"]
+
+[tool.setuptools.package-data]
+ksl = ["static/*.html"]

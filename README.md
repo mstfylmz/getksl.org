@@ -44,6 +44,15 @@ KSL scan: https://example.com/best-laptops
 
 No dependencies: only the Python standard library.
 
+### Web interface
+
+```bash
+ksl serve
+# open http://127.0.0.1:8137
+```
+
+Paste an address, and KSL shows the score as an inspection tag with every reason behind it. The interface runs only on your own computer (127.0.0.1), because a web page alone can't fetch other sites. You can also open `http://127.0.0.1:8137/?url=example.com` to check a page directly.
+
 ## What v0.1 checks
 
 | Signal | Why it matters |

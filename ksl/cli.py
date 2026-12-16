@@ -2,6 +2,7 @@
 
     ksl scan https://example.com/page
     ksl scan https://example.com/page --json
+    ksl serve            # web interface at http://127.0.0.1:8137
 """
 
 from __future__ import annotations
@@ -23,7 +24,15 @@ def main(argv=None) -> int:
     s.add_argument("--json", action="store_true", help="machine-readable output")
     s.add_argument("--max-links", type=int, default=25, help="how many links to check (default 25)")
 
+    w = sub.add_parser("serve", help="open the KSL web interface on this computer")
+    w.add_argument("--port", type=int, default=8137)
+    w.add_argument("--max-links", type=int, default=25)
+
     args = p.parse_args(argv)
+    if args.cmd == "serve":
+        from .web import serve
+        serve(port=args.port, max_links=args.max_links)
+        return 0
     if args.cmd == "scan":
         url = args.url if "://" in args.url else "https://" + args.url
         res = scan(url, max_links=args.max_links)
