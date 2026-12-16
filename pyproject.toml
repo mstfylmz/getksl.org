@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ksl"
+version = "0.1.0"
+description = "KSL - Knowledge Source Layer: an open signal for how fresh and maintained a web source is"
+readme = "README.md"
+license = { text = "AGPL-3.0-or-later" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+ksl = "ksl.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/mstfylmz/getksl.org"
+
+[tool.setuptools]
+packages = ["ksl"]
