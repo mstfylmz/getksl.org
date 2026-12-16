@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSL - Knowledge Source Layer</title>
+<meta name="description" content="KSL is an open, non-profit tool that checks whether a web page is fresh and maintained, or stale and abandoned, and explains every reason.">
+<style>
+  :root {
+    --paper: #E9EDE7;
+    --card: #F7F9F5;
+    --ink: #1C2622;
+    --muted: #5B6862;
+    --line: #C9D1CA;
+    --fresh: #2E7A4A;
+    --aging: #B3801A;
+    --stale: #7A3D5C;
+    --verdict: var(--ink);
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body {
+    margin: 0;
+    font: 17px/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem 5rem;
+  }
+
+  /* Header */
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    margin-bottom: 3rem;
+    color: var(--muted);
+    font-size: .95rem;
+  }
+  .brand b {
+    font: 700 1.35rem/1 var(--serif);
+    color: var(--ink);
+    letter-spacing: .02em;
+  }
+  h1 {
+    font: 600 clamp(2.1rem, 6vw, 3.1rem)/1.08 var(--serif);
+    margin: 0 0 .9rem;
+    letter-spacing: -.01em;
+  }
+  .lede {
+    margin: 0 0 2.2rem;
+    color: var(--muted);
+    max-width: 34rem;
+  }
+
+  /* Form */
+  form { display: flex; gap: .6rem; flex-wrap: wrap; }
+  label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  input[type=text] {
+    flex: 1 1 18rem;
+    font: inherit;
+    padding: .85rem 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  input[type=text]::placeholder { color: #8A958F; }
+  button {
+    font: 600 1rem var(--sans);
+    padding: .85rem 1.4rem;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  button:hover { background: #2C3A34; }
+  button:disabled { opacity: .6; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--fresh); outline-offset: 3px; }
+  .hint { margin: .7rem 0 0; font-size: .88rem; color: var(--muted); }
+
+  /* Status */
+  #status { margin: 2.5rem 0 0; min-height: 1.5rem; color: var(--muted); }
+  #status.error { color: var(--stale); font-weight: 600; }
+
+  /* The tag */
+  .tag {
+    position: relative;
+    margin-top: 1.2rem;
+    background: var(--card);
+    border: 2px solid var(--ink);
+    border-left: 14px solid var(--verdict);
+    border-radius: 4px 18px 18px 4px;
+    padding: 1.8rem 1.8rem 1.4rem 2rem;
+  }
+  .tag::before { /* the punched hole of a hanging tag */
+    content: "";
+    position: absolute;
+    top: 1.4rem;
+    right: 1.4rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+  }
+  .tag.fresh { --verdict: var(--fresh); }
+  .tag.aging { --verdict: var(--aging); }
+  .tag.stale { --verdict: var(--stale); }
+
+  .verdict { display: flex; align-items: flex-end; gap: 1.2rem; flex-wrap: wrap; }
+  .score {
+    font: 700 clamp(4.5rem, 16vw, 6.5rem)/.85 var(--serif);
+    color: var(--verdict);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .score small { font-size: .32em; color: var(--muted); font-weight: 400; }
+  .level {
+    font: 600 1.6rem/1.1 var(--serif);
+    color: var(--verdict);
+    padding-bottom: .35rem;
+  }
+  .level span { display: block; font: 400 .95rem/1.4 var(--sans); color: var(--muted); margin-top: .2rem; }
+  .url {
+    margin: 1.2rem 0 0;
+    font-size: .95rem;
+    word-break: break-all;
+    color: var(--muted);
+  }
+  .url a { color: var(--ink); }
+
+  h2 {
+    font: 600 1.15rem/1.3 var(--serif);
+    margin: 1.8rem 0 .6rem;
+  }
+  .ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .ledger li {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: .8rem;
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .pts {
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .pts.minus { color: var(--stale); }
+  .pts.plus { color: var(--fresh); }
+
+  details { margin-top: 1.4rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.2rem; margin: .8rem 0 0; font-size: .93rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; word-break: break-word; }
+  .broken { margin: .5rem 0 0; padding-left: 1.2rem; font-size: .93rem; word-break: break-all; }
+
+  .note { margin: 1.5rem 0 0; font-size: .85rem; color: var(--muted); }
+
+  /* Recent */
+  #recent-wrap { margin-top: 3.5rem; }
+  #recent { list-style: none; padding: 0; margin: 0; }
+  #recent li { display: flex; gap: .8rem; align-items: baseline; padding: .4rem 0; }
+  #recent .dot { width: .7rem; height: .7rem; border-radius: 50%; flex: none; transform: translateY(.05rem); }
+  #recent button.link {
+    background: none; border: 0; padding: 0; color: var(--ink); font: inherit;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; word-break: break-all; text-align: left;
+  }
+  #recent .s { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  footer { margin-top: 4rem; font-size: .85rem; color: var(--muted); }
+  footer a { color: var(--ink); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tag { animation: swing .5s ease-out; transform-origin: calc(100% - 2rem) 2rem; }
+    @keyframes swing {
+      0% { opacity: 0; transform: rotate(-2.5deg) translateY(-6px); }
+      60% { opacity: 1; transform: rotate(.6deg); }
+      100% { transform: none; }
+    }
+  }
+  @media (max-width: 480px) {
+    main { padding-top: 2rem; }
+    .tag { padding: 1.4rem 1.2rem 1.2rem 1.3rem; border-left-width: 10px; }
+    button[type=submit] { flex: 1 1 100%; }
+  }
+
+  .examples { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 .4rem; }
+  .examples button { background: var(--card); color: var(--ink); }
+  .examples button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .examples button:hover { background: #DCE3DB; }
+  .examples button[aria-pressed=true]:hover { background: #2C3A34; }
+  .sample { margin: .4rem 0 0; font-size: .88rem; color: var(--muted); }
+  section.block { margin-top: 3.5rem; }
+  section.block p, section.block li { max-width: 38rem; }
+  pre {
+    background: var(--ink); color: var(--paper); padding: 1rem 1.2rem; border-radius: 6px;
+    overflow-x: auto; font-size: .92rem; line-height: 1.6;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  ol.steps { padding-left: 1.3rem; }
+  ol.steps li { margin-bottom: .5rem; }
+  main a { color: var(--ink); text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><b>KSL</b> Knowledge Source Layer</div>
+
+  <h1>Is this source still alive?</h1>
+  <p class="lede">SSL tells you a connection is secure. KSL tells you a source is fresh and maintained. It checks a web page and shows every reason behind its score, so people and AI tools can skip abandoned pages.</p>
+
+  <div class="examples" role="group" aria-label="Example results">
+    <button type="button" data-k="stale" aria-pressed="true">Stale page</button>
+    <button type="button" data-k="aging" aria-pressed="false">Aging page</button>
+    <button type="button" data-k="fresh" aria-pressed="false">Fresh page</button>
+  </div>
+  <p class="sample">Example results for made-up pages. To check a real page, run KSL on your computer.</p>
+  <div id="result"></div>
+
+  <section class="block">
+    <h2>Check a page yourself</h2>
+    <p>KSL runs on your own computer. A web page alone can't read other sites, so the scanner needs a small local program. It's free and needs only Python.</p>
+<pre><code>git clone https://github.com/mstfylmz/getksl.org.git
+cd getksl.org
+pip install -e .
+
+ksl serve          # web interface at http://127.0.0.1:8137
+ksl scan example.com/some-page   # or use the terminal</code></pre>
+  </section>
+
+  <section class="block">
+    <h2>What KSL looks at</h2>
+    <p>When the page was last updated, how many of its links are broken, an old year in the title, the footer copyright year, how heavy the ads and affiliate links are, how much real text there is, and whether anyone can be contacted.</p>
+    <p>Old doesn't mean bad: a page from years ago that is still correct can score well. KSL measures maintenance, not age, and it never stores copies of pages or personal data.</p>
+  </section>
+
+  <section class="block">
+    <h2>Help build it</h2>
+    <p>KSL is a non-profit, open-source community project. Nobody can pay for a better score. We need developers, people who know search and SEO, designers and translators.</p>
+    <ol class="steps">
+      <li>Read the <a href="https://github.com/mstfylmz/getksl.org/blob/main/docs/SPEC.md">draft specification</a> and its open questions.</li>
+      <li>Report a page KSL scores wrongly in the <a href="https://github.com/mstfylmz/getksl.org/issues">issue tracker</a>.</li>
+      <li>Pick up a task from the <a href="https://github.com/mstfylmz/getksl.org/blob/main/ROADMAP.md">roadmap</a>.</li>
+    </ol>
+  </section>
+
+  <footer>
+    KSL is free software under the AGPL-3.0 license.
+    <a href="https://github.com/mstfylmz/getksl.org">Source code on GitHub</a>
+  </footer>
+</main>
+<script>
+const LEVELS = {
+  fresh: { word: "Fresh", say: "Maintained and up to date." },
+  aging: { word: "Aging", say: "Still usable, but showing signs of neglect." },
+  stale: { word: "Stale", say: "Looks abandoned or out of date." },
+};
+const LABELS = {
+  last_modified: "Last updated", last_modified_source: "Date found in", title: "Page title",
+  copyright_year: "Footer copyright", newest_year_in_text: "Newest year in text",
+  links_checked: "Links checked", word_count: "Words", ad_resources: "Ad resources",
+  affiliate_links: "Affiliate links", generator: "Built with",
+};
+const SAMPLES = {"fresh": {"url": "https://example.org/guides/brewing-tea", "scanned_at": "2026-12-16T17:00:00+00:00", "score": 100, "level": "fresh", "signals": [{"name": "last_modified", "points": 5, "detail": "last updated 2026-11-01 (0.1 years ago, from meta article:modified_time)"}, {"name": "contact", "points": 5, "detail": "has a contact or about page"}], "facts": {"last_modified": "2026-11-01", "links_checked": 18, "broken_links": [], "word_count": 1240, "copyright_year": 2026}}, "aging": {"url": "https://example.org/blog/setup-guide", "scanned_at": "2026-12-16T17:00:00+00:00", "score": 65, "level": "aging", "signals": [{"name": "last_modified", "points": -15, "detail": "last updated 2022-05-01 (4.6 years ago, from meta article:modified_time)"}, {"name": "broken_links", "points": -15, "detail": "4 of 20 checked links are broken (20%)"}, {"name": "contact", "points": -5, "detail": "no contact or about page found"}], "facts": {"last_modified": "2022-05-01", "links_checked": 20, "broken_links": ["https://example.org/old-download", "https://example.net/moved-docs", "https://example.org/v1/api", "https://example.com/retired-tool"], "word_count": 860, "copyright_year": 2024}}, "stale": {"url": "https://example.com/best-laptops-2019", "scanned_at": "2026-12-16T17:00:00+00:00", "score": 0, "level": "stale", "signals": [{"name": "last_modified", "points": -25, "detail": "last updated 2019-03-01 (7.8 years ago, from meta article:modified_time)"}, {"name": "broken_links", "points": -25, "detail": "9 of 25 checked links are broken (36%)"}, {"name": "title_year", "points": -20, "detail": "title targets an old year (2019)"}, {"name": "ads", "points": -15, "detail": "heavy ads/affiliate links (6 ad resources, 14 affiliate links)"}, {"name": "copyright_year", "points": -10, "detail": "footer copyright ends in 2019"}, {"name": "contact", "points": -5, "detail": "no contact or about page found"}], "facts": {"last_modified": "2019-03-01", "links_checked": 25, "broken_links": [], "word_count": 610, "ad_resources": 6, "affiliate_links": 14, "copyright_year": 2019}}};
+const resultEl = document.getElementById("result");
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function render(d) {
+  const lv = LEVELS[d.level] || LEVELS.stale;
+  const signals = [...d.signals].sort((a, b) => a.points - b.points);
+  const ledger = signals.map(s => {
+    const cls = s.points < 0 ? "minus" : s.points > 0 ? "plus" : "";
+    const sign = s.points > 0 ? "+" : s.points < 0 ? "−" : "";
+    return `<li><span class="pts ${cls}">${sign}${Math.abs(s.points)}</span><span>${esc(s.detail.charAt(0).toUpperCase() + s.detail.slice(1))}</span></li>`;
+  }).join("");
+  const facts = Object.entries(d.facts)
+    .filter(([k, v]) => k !== "broken_links" && v !== "" && v !== null && LABELS[k])
+    .map(([k, v]) => `<dt>${LABELS[k]}</dt><dd>${esc(v)}</dd>`).join("");
+  const broken = (d.facts.broken_links || []);
+  const brokenHtml = broken.length
+    ? `<h2>Broken links</h2><ul class="broken">${broken.map(u => `<li>${esc(u)}</li>`).join("")}</ul>` : "";
+  const when = new Date(d.scanned_at).toLocaleString();
+
+  resultEl.innerHTML = `
+    <article class="tag ${esc(d.level)}" aria-label="KSL result: ${d.score} out of 100, ${lv.word}">
+      <div class="verdict">
+        <div class="score">${d.score}<small>/100</small></div>
+        <div class="level">${lv.word}<span>${lv.say}</span></div>
+      </div>
+      <p class="url"><a href="${esc(d.url)}" rel="noopener noreferrer" target="_blank">${esc(d.url)}</a><br>Checked ${esc(when)}</p>
+      <h2>Why this score</h2>
+      <ul class="ledger">${ledger}</ul>
+      ${brokenHtml}
+      ${facts ? `<details><summary>What KSL measured</summary><dl>${facts}</dl></details>` : ""}
+      <p class="note">An automated measurement of this page, not a judgement of the people who run it.</p>
+    </article>`;
+}
+const btns = document.querySelectorAll(".examples button");
+btns.forEach(b => b.addEventListener("click", () => {
+  btns.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  render(SAMPLES[b.dataset.k]);
+}));
+render(SAMPLES.stale);
+</script>
+</body>
+</html>
