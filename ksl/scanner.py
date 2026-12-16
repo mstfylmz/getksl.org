@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 from . import __version__
 
@@ -101,13 +101,29 @@ class _PageParser(HTMLParser):
 
 # ---------------------------------------------------------------- network
 
+def ascii_url(url: str) -> str:
+    """Convert international domain names (e.g. mustafayılmaz.com) to punycode
+    and percent-encode non-ASCII paths, so urllib can request them."""
+    p = urlparse(url)
+    host = p.hostname or ""
+    try:
+        host_ascii = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        host_ascii = host
+    netloc = host_ascii + (f":{p.port}" if p.port else "")
+    path = quote(p.path, safe="/%:@!$&'()*+,;=-._~")
+    query = quote(p.query, safe="=&%+/:,;-._~")
+    return p._replace(netloc=netloc, path=path, query=query).geturl()
+
+
 def _request(url: str, method: str = "GET"):
+    url = ascii_url(url)
     req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
     return urllib.request.urlopen(req, timeout=TIMEOUT)
 
 
 def robots_allowed(url: str) -> bool:
-    p = urlparse(url)
+    p = urlparse(ascii_url(url))
     rp = urllib.robotparser.RobotFileParser()
     try:
         with _request(f"{p.scheme}://{p.netloc}/robots.txt") as r:
@@ -116,7 +132,7 @@ def robots_allowed(url: str) -> bool:
         return e.code not in (401, 403)  # missing robots.txt means allowed
     except (urllib.error.URLError, OSError):
         return True
-    return rp.can_fetch(USER_AGENT, url)
+    return rp.can_fetch(USER_AGENT, ascii_url(url))
 
 
 def link_ok(url: str) -> bool:

@@ -66,3 +66,9 @@ def test_robots_txt_is_respected(site):
 def test_missing_page(site):
     r = scanner.scan(f"{site}/nope.html", today=TODAY)
     assert r.http_status == 404 and r.score == 0
+
+
+def test_international_domain_names():
+    assert scanner.ascii_url("https://mustafayılmaz.com/hakkımda?q=ü") == \
+        "https://xn--mustafaylmaz-84b.com/hakk%C4%B1mda?q=%C3%BC"
+    assert scanner.ascii_url("http://127.0.0.1:8000/a b") == "http://127.0.0.1:8000/a%20b"
